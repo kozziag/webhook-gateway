@@ -1,5 +1,9 @@
 # Webhook gateway: Calendly to Salesforce
 
+Private repository: https://github.com/SpendSail/webhook-gateway
+
+This package lives in a private GitHub repository. The link only works for people who have been invited. It does not appear in GitHub search.
+
 Customer walkthrough, with every deploy and setup step: [docs/deploy-guide.html](docs/deploy-guide.html).
 
 ## Start here

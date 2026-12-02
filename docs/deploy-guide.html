@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webhook gateway deploy guide</title>
+  <style>
+    :root {
+      --ink: #1b2430;
+      --muted: #3e4c5e;
+      --paper: #f4f7fb;
+      --card: #ffffff;
+      --line: #d5deea;
+      --navy: #12355b;
+      --teal: #0c6e6a;
+      --teal-soft: #e5f5f3;
+      --amber: #a15c07;
+      --amber-soft: #fff4e0;
+      --red: #9d2c2c;
+      --red-soft: #fdecec;
+      --green: #0d6b3d;
+      --green-soft: #e7f6ee;
+      --blue-soft: #e7f0fb;
+      --shadow: 0 8px 24px rgba(18, 53, 91, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Calibri, sans-serif;
+      font-size: 1.125rem;
+      line-height: 1.55;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    a { color: var(--navy); }
+    code, pre { font-family: Consolas, "Courier New", monospace; }
+    code {
+      font-size: 0.92em;
+      background: #eef3f8;
+      padding: 0.08em 0.35em;
+      border-radius: 4px;
+    }
+    pre {
+      background: #102033;
+      color: #f4f7fb;
+      padding: 0.9rem 1rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; }
+    .layout { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); }
+    nav {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow: auto;
+      background: var(--navy);
+      color: #f4f7fb;
+      padding: 1.1rem 0.9rem 2rem;
+    }
+    nav .brand { font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: #9fd4cf; margin: 0 0.4rem 0.8rem; }
+    nav ol { list-style: none; margin: 0; padding: 0; }
+    nav a {
+      display: block;
+      color: #e7eef6;
+      text-decoration: none;
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+      margin: 0.15rem 0;
+      font-size: 1rem;
+    }
+    nav a.current { background: #1d6b66; color: #fff; font-weight: 700; }
+    .herebar {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: var(--teal);
+      color: #fff;
+      padding: 0.55rem 1.25rem;
+      font-size: 1rem;
+    }
+    .herebar strong { font-weight: 700; }
+    main { padding: 0 0 4rem; min-width: 0; }
+    .wrap { max-width: 52rem; margin: 0 auto; padding: 1.25rem 1.15rem 0; }
+    h1 { font-size: 2.15rem; line-height: 1.15; margin: 0.2rem 0 0.6rem; color: var(--navy); }
+    h2 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 0.7rem; color: var(--navy); }
+    h3 { font-size: 1.28rem; margin: 1.3rem 0 0.4rem; color: var(--teal); }
+    section.block {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 1.25rem 1.2rem 1.4rem;
+      margin: 1rem 0 1.4rem;
+    }
+    .lede { font-size: 1.2rem; }
+    .callout {
+      background: var(--amber-soft);
+      border: 2px solid #e0b15a;
+      border-radius: 14px;
+      padding: 1rem 1.05rem;
+      margin: 0.8rem 0 1rem;
+    }
+    .callout h2 { margin-top: 0; }
+    .answer {
+      background: var(--navy);
+      color: #f7fbff;
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin: 0 0 1rem;
+    }
+    .answer p { margin: 0.35rem 0; }
+    .group {
+      border-left: 6px solid var(--teal);
+      background: var(--teal-soft);
+      border-radius: 12px;
+      padding: 0.2rem 1rem 0.8rem;
+      margin: 0.9rem 0;
+    }
+    .group.azure { border-color: #1d4e89; background: var(--blue-soft); }
+    .group.flow { border-color: #7a4e12; background: var(--amber-soft); }
+    .group.sf { border-color: #0d6b3d; background: var(--green-soft); }
+    .group.cal { border-color: #9d2c2c; background: var(--red-soft); }
+    .req { margin: 0.75rem 0; }
+    .req h4 { margin: 0 0 0.2rem; font-size: 1.08rem; }
+    .req p { margin: 0.15rem 0; }
+    .why { color: var(--muted); }
+    .miss { color: var(--red); }
+    table { width: 100%; border-collapse: collapse; margin: 0.7rem 0 1rem; font-size: 1rem; }
+    th, td { border: 1px solid var(--line); padding: 0.5rem 0.6rem; text-align: left; vertical-align: top; }
+    th { background: #e7f0fb; }
+    .rail { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+    .rail li {
+      position: relative;
+      margin: 0 0 0.7rem;
+      padding: 0.75rem 0.85rem 0.75rem 3.2rem;
+      background: #f8fbff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .rail li .n {
+      position: absolute;
+      left: 0.65rem;
+      top: 0.75rem;
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 50%;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+    }
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 0.05rem 0.55rem;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 0.1rem 0.15rem 0.1rem 0;
+    }
+    .ok { background: #d8f3e4; color: var(--green); }
+    .bad { background: #f8d4d4; color: var(--red); }
+    .warn { background: #ffe3b8; color: var(--amber); }
+    .steps { counter-reset: step; list-style: none; margin: 0; padding: 0; }
+    .steps > li {
+      counter-increment: step;
+      border-top: 1px solid var(--line);
+      padding: 1rem 0 0.4rem 0;
+    }
+    .steps > li:first-child { border-top: 0; padding-top: 0; }
+    .steps h3::before {
+      content: counter(step) ". ";
+      color: var(--teal);
+    }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    .okbox, .badbox { border-radius: 10px; padding: 0.7rem 0.8rem; }
+    .okbox { background: var(--green-soft); }
+    .badbox { background: var(--red-soft); }
+    .okbox h4, .badbox h4 { margin: 0 0 0.3rem; }
+    .script { border-left: 6px solid var(--navy); padding-left: 0.8rem; margin: 0.8rem 0; }
+    .check { list-style: none; padding: 0; }
+    .check li { margin: 0.45rem 0; padding-left: 0.2rem; }
+    .check input { width: 1.15rem; height: 1.15rem; margin-right: 0.45rem; vertical-align: middle; }
+    .note { color: var(--muted); }
+    .demo-tag {
+      display: inline-block;
+      background: #9d2c2c;
+      color: #fff;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 0.15rem 0.7rem;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+    }
+    .mermaid { background: #fff; border-radius: 12px; padding: 0.5rem; overflow-x: auto; }
+    @media (max-width: 860px) {
+      body { font-size: 1.05rem; }
+      .layout { display: block; }
+      nav {
+        position: sticky;
+        top: 0;
+        height: auto;
+        z-index: 5;
+        padding: 0.55rem 0.4rem;
+      }
+      nav .brand { display: none; }
+      nav ol { display: flex; gap: 0.25rem; overflow-x: auto; }
+      nav a { white-space: nowrap; margin: 0; }
+      .herebar { top: 3.3rem; }
+      h1 { font-size: 1.7rem; }
+      .pair { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Sections">
+    <p class="brand">You are here</p>
+    <ol>
+      <li><a href="#what">1. What this is</a></li>
+      <li><a href="#prerequisites">2. Prerequisites</a></li>
+      <li><a href="#flow">3. How a booking moves</a></li>
+      <li><a href="#demo">4. Demo environment</a></li>
+      <li><a href="#still">5. What you still do</a></li>
+      <li><a href="#steps">6. Setup steps</a></li>
+      <li><a href="#script">7. Meeting script</a></li>
+      <li><a href="#checklist">8. Checklist</a></li>
+    </ol>
+  </nav>
+  <div>
+    <div class="herebar" id="herebar">You are here: <strong id="here">1. What this is</strong></div>
+    <main>
+      <div class="wrap">
+        <p class="note">Webhook gateway. Calendly to Salesforce. Open this file in a browser. It does not connect to Azure by itself.</p>
+        <h1>Deploy and set up the webhook gateway</h1>
+        <section class="block" id="repo">
+          <h2>Private repository</h2>
+          <p>This package lives in a private GitHub repository. The link only works for people who have been invited. It does not appear in GitHub search.</p>
+          <p><a href="https://github.com/SpendSail/webhook-gateway">https://github.com/SpendSail/webhook-gateway</a></p>
+        </section>
+
+        <section class="block" id="what">
+          <h2>1. What this is</h2>
+          <p class="lede">Calendly never calls Power Automate directly. Calendly posts to the Azure Function. The function checks the HMAC signature on the raw body, then forwards a normalized envelope to Power Automate. Power Automate checks a gateway key and creates or updates the Salesforce object <code>Integration_Event__c</code>.</p>
+          <p>The function is the trust boundary. It accepts <code>POST /api/webhooks/calendly</code> without an Azure login. Trust comes from the Calendly signature header <code>Calendly-Webhook-Signature</code>. Only after that signature and a timestamp check succeed does the function call the Power Automate HTTP trigger, and it sends header <code>X-Webhook-Gateway-Key</code> with that call.</p>
+        </section>
+
+        <section class="block" id="prerequisites">
+          <div class="callout">
+            <h2>2. Prerequisites</h2>
+            <p class="lede">Can someone with only this HTML page deploy the gateway in their own Azure subscription? No.</p>
+          </div>
+          <div class="answer">
+            <p>This HTML file is the guide. It explains the order of work and what each screen should say.</p>
+            <p>Creating the resources also requires this repository: <code>infra/main.bicep</code>, the function project in <code>src/WebhookGateway</code>, <code>power-automate/CalendlyToSalesforce.zip</code>, and the metadata in <code>salesforce</code>.</p>
+            <p>The HTML page cannot create Azure resources, cannot sign you in, and cannot hold your keys.</p>
+          </div>
+          <p>Work through every item below before the deploy command. Each group says why the item is required and what you will see if it is missing.</p>
+
+          <div class="group azure">
+            <h3>Azure</h3>
+            <div class="req">
+              <h4>An Azure subscription you are allowed to spend in</h4>
+              <p class="why">The template creates a Function App, storage, Key Vault, and Application Insights. Those resources have a cost.</p>
+              <p class="miss">If this is missing, <code>az login</code> has no usable subscription, or the deployment is rejected because the subscription is disabled or you are in the wrong directory.</p>
+            </div>
+            <div class="req">
+              <h4>Rights to create a resource group and to deploy the resources, including role assignments</h4>
+              <p class="why">The template creates the Function App, Storage, Key Vault, and Application Insights, then assigns roles to the function’s managed identity: Key Vault Secrets User, Key Vault Secrets Officer, Storage Table Data Contributor, and Website Contributor on the function app. Contributor on the resource group is not always enough for Key Vault RBAC. You need permission to assign roles, typically Owner or User Access Administrator on that resource group or subscription.</p>
+              <p class="miss">If this is missing, resource creation may start and then fail on <code>Microsoft.Authorization/roleAssignments</code>. The setup page later returns 503 because Key Vault cannot be reached or will not accept a secret.</p>
+            </div>
+            <div class="req">
+              <h4>Azure CLI installed, and a signed-in session (<code>az login</code>)</h4>
+              <p class="why">The deploy command in this guide is an Azure CLI command run from a copy of the repository. The portal “Deploy to Azure” button is not usable yet, because this repository does not publish <code>infra/main.bicep</code> at a public HTTPS URL.</p>
+              <p class="miss">If this is missing, the command is not found, or Azure CLI reports that you are not logged in.</p>
+            </div>
+            <div class="req">
+              <h4>.NET 10 SDK, to publish the function from this repository</h4>
+              <p class="why">Bicep creates an empty Flex Consumption app. The webhook code is not inside the template. This repository tells you to publish with <code>dotnet publish</code> from <code>src/WebhookGateway</code>, then deploy that output with <code>az functionapp deployment source config-zip</code>. That path still needs the SDK to build the package. There is no documented way to skip the SDK.</p>
+              <p class="miss">If this is missing, <code>dotnet publish</code> fails, and the site URL has no <code>/setup</code> page and no webhook.</p>
+            </div>
+          </div>
+
+          <div class="group flow">
+            <h3>Power Automate</h3>
+            <div class="req">
+              <h4>A Power Automate environment where you are a maker</h4>
+              <p class="why">The flow runs in your environment. The SpendSail environment DemoEnv is the demo only. A customer deployment uses the customer’s own environment.</p>
+              <p class="miss">If this is missing, you can open Power Automate and still be unable to create or import a flow.</p>
+            </div>
+            <div class="req">
+              <h4>Permission to import a legacy package and to create an HTTP-triggered cloud flow</h4>
+              <p class="why">The flow arrives as <code>power-automate/CalendlyToSalesforce.zip</code>. Import it with My flows, Import, Import Package (Legacy). The trigger is “When an HTTP request is received.”</p>
+              <p class="miss">If this is missing, Import Package (Legacy) is absent or the import stops before a trigger URL exists. The setup page then has nothing valid to save.</p>
+            </div>
+            <div class="req">
+              <h4>A Salesforce connection you can sign in to, in that environment, by clicking through the Salesforce login</h4>
+              <p class="why">Get records, Update record, and Create record use that connection. The zip does not contain a connection. During import you choose one, and a person still completes the Salesforce sign-in in the flow designer.</p>
+              <p class="miss">If this is missing, the import cannot bind the Salesforce actions. That is what happened in DemoEnv: the saved demo flow has a Compose action named <code>Salesforce_upsert_payload</code> and does not have the Salesforce actions saved.</p>
+            </div>
+          </div>
+
+          <div class="group sf">
+            <h3>Salesforce</h3>
+            <div class="req">
+              <h4>An org where you can deploy a custom object, or an existing object you will use instead</h4>
+              <p class="why">The function never writes Salesforce. The flow writes a row. The included object is <code>Integration_Event__c</code> (label Integration Event). A customer who already has an object skips this metadata and changes the object and field API names on the three Salesforce actions.</p>
+              <p class="miss">If this is missing, the flow’s Get, Update, or Create fails, the flow returns 500, and the function returns 502 to Calendly.</p>
+            </div>
+            <div class="req">
+              <h4>Admin or equivalent rights when you use the included metadata</h4>
+              <p class="why">The object needs these fields: <code>External_Id__c</code> (unique text, the upsert key), <code>Subject__c</code>, <code>Invitee_Name__c</code>, <code>Invitee_Email__c</code>, <code>Start__c</code>, <code>End__c</code>, <code>Source__c</code>, and <code>Correlation_Id__c</code>. You can deploy them with the Salesforce CLI from the <code>salesforce</code> folder, or let the setup page create them with a one-time access token.</p>
+              <p class="miss">If this is missing, the token is rejected or Salesforce returns an error while creating the object or a field. The page does not store the token.</p>
+            </div>
+            <div class="req">
+              <h4>The Power Automate Salesforce login is a separate sign-in from the wizard token</h4>
+              <p class="why">The one-time access token on <code>/setup</code> can create <code>Integration_Event__c</code>. It does not authorize the Power Automate connection. A person still signs in to Salesforce on that connection.</p>
+              <p class="miss">If you only paste the wizard token, the object can exist and the flow still cannot write a row.</p>
+            </div>
+          </div>
+
+          <div class="group cal">
+            <h3>Calendly</h3>
+            <div class="req">
+              <h4>Admin access on the Calendly account that will send the webhooks</h4>
+              <p class="why">Only that account can create a webhook subscription aimed at the function.</p>
+              <p class="miss">If this is missing, Calendly refuses the subscription. Bookings never reach Azure.</p>
+            </div>
+            <div class="req">
+              <h4>The webhook signing key from that subscription</h4>
+              <p class="why">The function checks HMAC-SHA256 over the timestamp, a period, and the raw body. You paste the key on <code>/setup</code>. It is stored as Key Vault secret <code>webhooks--calendly--signing-key</code>. A personal-access-token subscription with no signing key is unsigned, and the function returns 401.</p>
+              <p class="miss">If the key in Calendly and the key in Key Vault differ, a real booking returns 401 <code>invalid_signature</code> and Power Automate is not called.</p>
+            </div>
+            <div class="req">
+              <h4>A personal access token, only if you want the wizard to create the subscription</h4>
+              <p class="why">On <code>/setup</code>, the token is used once to create an <code>invitee.created</code> subscription pointed at <code>/api/webhooks/calendly</code>, signed with the key already in Key Vault. The page does not store the token. You can also create that subscription yourself in Calendly, with the same signing key and the same URL. <code>invitee.canceled</code> is not handled.</p>
+              <p class="miss">If the token is rejected, the page says Calendly rejected the personal access token and that it was not stored. If you skip both the wizard and a manual subscription, nothing is sent when someone books.</p>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Browser</h3>
+            <div class="req">
+              <h4>A desktop browser</h4>
+              <p class="why">Open <code>/setup</code>, paste the setup key from Key Vault secret <code>webhooks--setup--key</code>, and complete the wizard. The page keeps that key in the tab only, in <code>sessionStorage</code>, and sends it as header <code>X-Setup-Key</code>. The page itself is anonymous. Writes and the status call require the header.</p>
+              <p class="miss">If you close the tab, paste the setup key again. If the header is missing or wrong, the page returns 401 and does not change Key Vault.</p>
+            </div>
+          </div>
+
+          <h3>What this page and the wizard cannot do for you</h3>
+          <ul>
+            <li>Sign you in to Azure. You run <code>az login</code> yourself.</li>
+            <li>Grant role-assignment rights. An administrator assigns Owner or User Access Administrator before the Bicep deployment.</li>
+            <li>Consent the Power Automate Salesforce connection. A person signs in to Salesforce in the flow designer.</li>
+            <li>Type the Calendly signing key. You copy it from Calendly and paste it on <code>/setup</code>. The demo vault’s current signing secret is a generated stand-in, not a Calendly key, so a customer still pastes the real key.</li>
+          </ul>
+        </section>
+
+        <section class="block" id="flow">
+          <h2>3. How a booking moves</h2>
+          <p>Read the picture first, then the numbered path. The badges are the HTTP results a caller actually receives from the function.</p>
+          <pre class="mermaid">
+sequenceDiagram
+  participant Calendly
+  participant Function as Azure Function
+  participant Vault as Key Vault
+  participant Table as Idempotency table
+  participant Flow as Power Automate
+  participant Salesforce
+  Calendly->>Function: POST /api/webhooks/calendly
+  Function->>Function: correlation id, known provider, size
+  Function->>Vault: signing key
+  Function->>Function: HMAC then timestamp
+  Function->>Table: claim invitee URI
+  Function->>Flow: envelope, X-Correlation-Id, X-Webhook-Gateway-Key
+  Flow->>Flow: Try, gateway key, invitee.created, meeting fields
+  Flow->>Salesforce: get, then update or create
+  Flow-->>Function: 200, or 401, 400, 500
+  Function-->>Calendly: 200, or 502 or 504
+          </pre>
+
+          <ol class="rail">
+            <li><span class="n">1</span><strong>Calendly <code>invitee.created</code>.</strong> Calendly posts the raw JSON to the function. The signature header is <code>Calendly-Webhook-Signature</code> with <code>t</code> (unix seconds) and <code>v1</code> (hex HMAC). The signed bytes are the timestamp, a period, and the raw body. The key is the signing key as UTF-8 text.</li>
+            <li><span class="n">2</span><strong><code>POST /api/webhooks/calendly</code>.</strong> The provider name comes from the URL, so the body stays intact for HMAC. The function creates a new correlation id at the start of every request, including rejections.</li>
+            <li><span class="n">3</span><strong>Known provider.</strong> <code>calendly</code> is registered. Any other name on <code>/api/webhooks/{provider}</code> stops here. <span class="pill bad">401 unknown_provider</span></li>
+            <li><span class="n">4</span><strong>Body size 256 KiB.</strong> The limit is 262144 bytes. A larger body stops here and is not signed or forwarded. <span class="pill warn">413 payload_too_large</span></li>
+            <li><span class="n">5</span><strong>Key Vault signing key.</strong> The function identity reads secret <code>webhooks--calendly--signing-key</code>. Values are cached in memory for five minutes and are not logged. If the secret is missing, the function stops. <span class="pill bad">500 not_configured</span></li>
+            <li><span class="n">6</span><strong>HMAC, then the timestamp.</strong> The compare is timing-safe. A missing, malformed, or wrong signature stops before the clock is considered. A good signature with a timestamp older than 180 seconds, or more than 60 seconds in the future, stops next. Power Automate is not called. <span class="pill bad">401 invalid_signature</span> <span class="pill warn">403 stale_timestamp</span> <span class="pill warn">403 future_timestamp</span></li>
+            <li><span class="n">7</span><strong>JSON <code>event</code> and <code>payload.uri</code>.</strong> The idempotency key is <code>calendly:{event}:{payload.uri}</code>. Malformed JSON, or a body without those two strings, stops here. <span class="pill warn">400 malformed_payload</span></li>
+            <li><span class="n">8</span><strong>Power Automate URL and gateway key are loaded.</strong> The trigger URL is an app setting that references secret <code>webhooks--power-automate--endpoint-url</code>. The gateway key is secret <code>webhooks--power-automate--gateway-key</code>. If either is missing, the function stops before the table claim. <span class="pill bad">500 not_configured</span></li>
+            <li><span class="n">9</span><strong>Idempotency table <code>WebhookIdempotency</code>.</strong> The partition is the source. The row key is a SHA-256 of the idempotency key, so the invitee URI is not the row key. A row already marked succeeded returns success and does not call Power Automate. A row still in progress (the in-flight window is 30 seconds) asks the caller to retry. Otherwise the function claims the row as Processing. <span class="pill ok">200 duplicate</span> <span class="pill warn">409 in_progress</span></li>
+            <li><span class="n">10</span><strong>Envelope to Power Automate.</strong> The POST body is <code>source</code>, <code>eventType</code>, <code>correlationId</code>, <code>receivedTimestamp</code>, <code>idempotencyKey</code>, and <code>payload</code> (the original Calendly JSON). Headers are <code>X-Correlation-Id</code> and <code>X-Webhook-Gateway-Key</code>. The client timeout is 12 seconds, under Calendly’s read timeout.</li>
+            <li><span class="n">11</span><strong>Flow Try.</strong> The flow initializes <code>correlationId</code> and <code>flowResult</code> (<code>pending</code>), then enters <code>Scope_Try</code>. It compares <code>X-Webhook-Gateway-Key</code> with secure parameter <code>WebhookGatewayKey</code>. On a mismatch it sets <code>flowResult</code> to <code>unauthorized</code> and responds 401. It parses the body. It requires <code>source</code> = <code>calendly</code>, <code>eventType</code> = <code>invitee.created</code>, and a non-empty invitee URI and email. Anything else sets <code>flowResult</code> to <code>invalid_request</code> and responds 400. <code>invitee.canceled</code> fails this check.</li>
+            <li><span class="n">12</span><strong>Meeting fields, then Salesforce.</strong> Compose <code>Meeting_fields</code> reads the invitee URI, name, email, meeting name, start, and end. Get records filters <code>External_Id__c</code> to the idempotency key. If a row exists, Update record. If it does not, Create record. Both write <code>External_Id__c</code> (create only; it is the key), <code>Subject__c</code>, <code>Invitee_Name__c</code>, <code>Invitee_Email__c</code>, <code>Start__c</code>, <code>End__c</code>, <code>Source__c</code> = <code>calendly</code>, and <code>Correlation_Id__c</code>. Salesforce actions retry three times, exponential, starting at 5 seconds. Then <code>flowResult</code> becomes <code>accepted</code> and the flow responds 200.</li>
+            <li><span class="n">13</span><strong>Catch and Finally.</strong> <code>Scope_Catch</code> runs when Try failed or timed out. It sets <code>flowResult</code> to <code>failed</code> and responds 500. <code>Scope_Finally</code> always runs after Try and Catch, including after a 401 or 400 inside Try, and writes <code>Compose_ExecutionResult</code> with the correlation id, source, result, and <code>utcNow()</code>. The flow does not use Terminate, because that would skip Finally.</li>
+            <li><span class="n">14</span><strong>What Calendly receives.</strong> A flow 200 becomes function <span class="pill ok">200 accepted</span> and the table row becomes Succeeded. A flow 401, 400, or 500, or a network error, becomes function <span class="pill bad">502 upstream_failure</span> and the row becomes Failed, so a later delivery can be claimed again. If Power Automate does not answer within 12 seconds, the function returns <span class="pill bad">504 upstream_timeout</span> and marks the row Failed. An unexpected error inside the function is <span class="pill bad">500 internal_error</span>.</li>
+          </ol>
+          <p>The JSON the function returns carries <code>correlationId</code>, <code>status</code>, and <code>reason</code>. It does not return the Salesforce record id. Invalid signatures do not start a flow run.</p>
+        </section>
+
+        <section class="block" id="demo">
+          <h2>4. What is already deployed</h2>
+          <p><span class="demo-tag">Demo only</span></p>
+          <p>This list is the proof of concept in the Enverus demo tenant. It is not a customer’s subscription. A customer deployment creates new names in the customer’s subscription. The template builds names from the resource group id, so another resource group gets a different suffix.</p>
+          <table>
+            <thead><tr><th>Piece</th><th>Demo value</th></tr></thead>
+            <tbody>
+              <tr><td>Subscription</td><td>KGTesting</td></tr>
+              <tr><td>Resource group</td><td><code>rg-webhook-gateway</code></td></tr>
+              <tr><td>Region</td><td>centralus</td></tr>
+              <tr><td>Function app</td><td><code>func-webhooks-dev-2lysplcpsnrhy</code>, .NET 10 isolated, Linux Flex Consumption (plan <code>plan-webhooks-dev-2lysplcpsnrhy</code>, SKU FC1)</td></tr>
+              <tr><td>Webhook</td><td><code>https://func-webhooks-dev-2lysplcpsnrhy.azurewebsites.net/api/webhooks/calendly</code></td></tr>
+              <tr><td>Setup page</td><td><code>https://func-webhooks-dev-2lysplcpsnrhy.azurewebsites.net/setup</code></td></tr>
+              <tr><td>Key Vault</td><td><code>kv-wh-2lysplcpsnrhy</code> (RBAC vault created for this deployment)</td></tr>
+              <tr><td>Storage and table</td><td><code>st2lysplcpsnrhy</code>, table <code>WebhookIdempotency</code>, private container <code>deploymentpackage</code></td></tr>
+              <tr><td>Power Automate</td><td>Flow “Calendly webhook to Salesforce” in environment DemoEnv (SpendSail)</td></tr>
+              <tr><td>Unsigned POST</td><td>Returns <span class="pill bad">401 invalid_signature</span></td></tr>
+            </tbody>
+          </table>
+          <p>The demo vault currently holds a generated stand-in in <code>webhooks--calendly--signing-key</code>, not a key from a Calendly subscription. An unsigned POST still returns 401 because a signing secret exists and the signature check fails. That 401 does not call Power Automate.</p>
+          <p>The live DemoEnv flow does not have Salesforce actions saved. It has a Compose action named <code>Salesforce_upsert_payload</code>, because DemoEnv had no Salesforce connection. A demo audience should not expect a Salesforce row from the flow as it is saved today.</p>
+        </section>
+
+        <section class="block" id="still">
+          <h2>5. What you still do</h2>
+          <p>The demo resources above stay in KGTesting. A customer repeats this list in their own subscription and their own Power Automate environment. Secret values stay in Key Vault and in the flow. This guide names the secrets and never prints the values.</p>
+          <ol>
+            <li>Deploy <code>infra/main.bicep</code> into your subscription with the command below, from a clone of this repository. Then publish the function with the .NET 10 SDK. Flex Consumption keeps the package in the private <code>deploymentpackage</code> container. Do not set <code>WEBSITE_RUN_FROM_PACKAGE</code>, <code>FUNCTIONS_WORKER_RUNTIME</code>, or <code>linuxFxVersion</code>. Flex rejects those properties. Zip entries must use forward slashes. A Windows zip with backslashes is rejected.</li>
+            <li>Open <code>/setup</code> and enter Key Vault secret <code>webhooks--setup--key</code> once per browser tab. The page sends it as header <code>X-Setup-Key</code>. Copy the value from Key Vault. The page does not show it, and this guide does not contain it. The first click of <strong>Prepare setup key</strong> creates the secret when it is missing.</li>
+            <li>Paste the real Calendly signing key. It is stored as <code>webhooks--calendly--signing-key</code>. The demo vault’s current value is a generated stand-in, not a Calendly key. Replace it before you expect real bookings to verify.</li>
+            <li>Confirm the gateway key. If <code>webhooks--power-automate--gateway-key</code> is missing, the wizard creates it and shows the length only. Set the flow’s secure parameter <code>WebhookGatewayKey</code> to that same value. Until you do, a signed call is rejected by the flow and the function returns 502.</li>
+            <li>Calendly: paste a one-time personal access token if you want the wizard to create the subscription. The wizard creates an <code>invitee.created</code> subscription aimed at the function and signed with the key in Key Vault. The token is not stored. A personal-access-token subscription with no signing key is unsigned, and the function returns 401. <code>invitee.canceled</code> is not handled.</li>
+            <li>Import <code>power-automate/CalendlyToSalesforce.zip</code> with My flows, Import, Import Package (Legacy). Choose the Salesforce connection. If the Salesforce action operation ids do not match the tenant, recreate Get records, Update record, and Create record in the designer with the same field map.</li>
+            <li>Paste the HTTP trigger URL into the wizard. It is stored as <code>webhooks--power-automate--endpoint-url</code>. Treat that URL as a secret. This guide does not contain a trigger URL.</li>
+            <li>Salesforce: the wizard can create <code>Integration_Event__c</code> from a one-time access token and an instance URL. Fields: <code>External_Id__c</code>, <code>Subject__c</code>, <code>Invitee_Name__c</code>, <code>Invitee_Email__c</code>, <code>Start__c</code>, <code>End__c</code>, <code>Source__c</code>, <code>Correlation_Id__c</code>. The Power Automate Salesforce connection still requires an interactive Salesforce login. The live DemoEnv flow does not have Salesforce actions saved. It has a Compose named <code>Salesforce_upsert_payload</code> because DemoEnv had no Salesforce connection.</li>
+            <li>Use the test button on <code>/setup</code>. It sends a signed sample and explains the status.</li>
+          </ol>
+          <p>Deploy command, run from the repository root after <code>az login</code>. <code>infra/parameters.dev.json</code> sets <code>environmentName</code> to <code>dev</code>. Use a different resource group and a different <code>environmentName</code> (<code>test</code> or <code>prod</code>) for other environments. Create the resource group first if it does not exist. The template uses the resource group’s region.</p>
+          <pre><code>az login
+az account set --subscription "&lt;subscription name or id&gt;"
+az group create --name &lt;resource-group&gt; --location &lt;region&gt;
+az deployment group create --resource-group &lt;resource-group&gt; --template-file infra/main.bicep --parameters infra/parameters.dev.json</code></pre>
+          <p>Then publish. The function app name is in the deployment output. It looks like <code>func-webhooks-dev-</code> plus a suffix.</p>
+          <pre><code>cd src/WebhookGateway
+dotnet publish -c Release -o ../../artifacts/publish
+az functionapp deployment source config-zip --resource-group &lt;resource-group&gt; --name &lt;function-app-name&gt; --src &lt;zip&gt;</code></pre>
+          <p>After the first deploy, give the new identity a few minutes so the Key Vault role is visible. If secret reads fail once, restart the Function App.</p>
+          <p>The template also creates Application Insights, a system-assigned identity, and the app settings that point at the vault. It does not put secret values in the template.</p>
+        </section>
+
+        <section class="block" id="steps">
+          <h2>6. Every setup step</h2>
+          <p>Two addresses are used below.</p>
+          <ul>
+            <li><strong>Demo.</strong> Setup page <code>https://func-webhooks-dev-2lysplcpsnrhy.azurewebsites.net/setup</code>. Webhook <code>https://func-webhooks-dev-2lysplcpsnrhy.azurewebsites.net/api/webhooks/calendly</code>. This is KGTesting, not your tenant.</li>
+            <li><strong>Your deployment.</strong> Setup page <code>https://&lt;function-app&gt;.azurewebsites.net/setup</code>. Webhook <code>https://&lt;function-app&gt;.azurewebsites.net/api/webhooks/calendly</code>. The setup page prints the webhook address for the host you opened.</li>
+          </ul>
+          <p>The wizard’s own order is setup key, health, signing key, gateway key, Calendly subscription, Power Automate URL, Salesforce, test. Later rows stay blocked, with the text “Waiting until the earlier steps are finished,” until the earlier row is done. Importing the flow happens in Power Automate, then you return to the page to paste the URL.</p>
+
+          <ol class="steps">
+            <li>
+              <h3>Deploy Bicep and publish the function</h3>
+              <p><strong>What you do.</strong> Install the prerequisites in section 2. Clone this repository. Sign in with <code>az login</code>, select your subscription, create a resource group, and run the <code>az deployment group create</code> command in section 5 from the repository root. When it finishes, run <code>dotnet publish</code> and <code>az functionapp deployment source config-zip</code> with your resource group and function app name. Zip the publish output so every entry uses a forward slash.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>The deployment reports Succeeded. The portal shows a Function App, a storage account, a Key Vault named like <code>kv-wh-</code> plus a suffix, Application Insights, and a Flex Consumption plan. Opening <code>https://&lt;function-app&gt;.azurewebsites.net/setup</code> shows “Set up the webhook gateway.”</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>Not logged in. Template file not found because the shell is not in the repository. Authorization failed on role assignments (Contributor without permission to assign roles). <code>dotnet</code> is missing or is not the .NET 10 SDK. Flex rejects the zip because entries use backslashes, or because <code>WEBSITE_RUN_FROM_PACKAGE</code> was set.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Wait a few minutes for the identity’s Key Vault role, then open <code>/setup</code>.</p>
+            </li>
+            <li>
+              <h3>Open the setup page and paste the setup key</h3>
+              <p><strong>What you do.</strong> In a desktop browser, open the demo URL only if you are walking through KGTesting. Otherwise open your function’s <code>/setup</code>. Click <strong>Prepare setup key</strong>. In the Azure portal, open this deployment’s Key Vault, open the current version of secret <code>webhooks--setup--key</code>, and copy the value. Paste it into <strong>Setup key</strong> and click <strong>Use this key</strong>. Do not paste the value into chat, email, or a ticket. The browser keeps it for this tab only.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>The first prepare says a setup key was created and tells you to copy secret <code>webhooks--setup--key</code>. A later prepare says the key already exists. After <strong>Use this key</strong>, status calls succeed and the step list can refresh.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>503: Key Vault is not reachable, or the identity cannot write secrets. Wait, confirm the role assignments, restart the Function App, and click Prepare again. 401 “Create the setup key first” means Prepare has not created the secret yet. 401 “The setup key was rejected” means the paste does not match the secret.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Refresh status on the health step.</p>
+            </li>
+            <li>
+              <h3>Health</h3>
+              <p><strong>What you do.</strong> Read the health line. Click <strong>Refresh status</strong> if you just restarted the app.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>“The function is running, Key Vault is reachable, and the idempotency table is ready.”</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>The line names which of the three is not ready. A brand-new identity often needs a few minutes. Restart the Function App after the Key Vault roles are visible, then refresh.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Signing key. Later steps stay blocked until health is ready.</p>
+            </li>
+            <li>
+              <h3>Calendly signing key</h3>
+              <p><strong>What you do.</strong> In Calendly, copy the signing key you will put on the webhook subscription. On <code>/setup</code>, paste it into <strong>Signing key</strong> and click <strong>Save signing key</strong>. The field is a password box. The page stores it as <code>webhooks--calendly--signing-key</code> and does not show it again. On the demo vault, replace the generated stand-in. The key must be between 8 and 512 characters. The key you save here must be the same key Calendly uses. If you create the subscription with the wizard in the next Calendly step, the wizard sends this stored key to Calendly as <code>signing_key</code>.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>“The Calendly signing key is stored in webhooks--calendly--signing-key. It is not shown again.” The status row says a signing key is stored.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>“Enter the Calendly signing key. It was not stored.” The value was empty or outside 8 to 512 characters. 503 means Key Vault did not store it. A later 401 on a real booking means Calendly signed with a different key.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Gateway key.</p>
+            </li>
+            <li>
+              <h3>Gateway key</h3>
+              <p><strong>What you do.</strong> Click <strong>Confirm gateway key</strong>. Leave the optional Power Automate token, environment id, and flow id empty unless you are using that one-time update. The token is not stored. If the secret is missing, the page creates <code>webhooks--power-automate--gateway-key</code> and shows the length only. Open that secret in Key Vault and copy the value into the flow parameter in the Power Automate step below. You can confirm the key now and set the flow parameter after the import. Both sides must match before a signed call can succeed.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>“A gateway key was created in webhooks--power-automate--gateway-key. Length N.” If it already existed: “A gateway key is already stored” plus the length. The sentence that follows tells you to set flow parameter <code>WebhookGatewayKey</code> to that secret. The value is not on the page.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>503 if Key Vault cannot store the key. If you filled in the optional token fields and they are wrong, the page returns 400 and says the flow parameter was not updated. Until <code>WebhookGatewayKey</code> matches the secret, a signed call is rejected by the flow and the function returns 502.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Create the Calendly subscription, or import the flow. The wizard wants the subscription before the trigger URL. The flow parameter can be set as soon as the flow exists.</p>
+            </li>
+            <li>
+              <h3>Calendly subscription</h3>
+              <p><strong>What you do.</strong> In Calendly, create a personal access token for the account that owns the bookings. On <code>/setup</code>, paste it into <strong>Calendly personal access token</strong> and click <strong>Create subscription</strong>. The page calls Calendly once, asks for the current user, and creates an organization-scoped subscription for <code>invitee.created</code> only, aimed at this host’s <code>/api/webhooks/calendly</code>, with the signing key from Key Vault. If Calendly returns 403 for the organization scope, the page tries a user-scoped subscription. The token is not stored. <code>invitee.canceled</code> is not subscribed and is not accepted by the flow.</p>
+              <p>To create the subscription yourself instead, use the same URL and the same signing key, and subscribe only to <code>invitee.created</code>.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>“Calendly will send invitee.created events to this gateway.” If one already exists: “Calendly already has a subscription for this webhook.” The status row says Calendly is set to POST <code>invitee.created</code> to this gateway.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>“Save the Calendly signing key before creating the subscription.” “Calendly rejected the personal access token. It was not stored.” “Calendly rejected the signing key.” “Organization scope was denied, and the user-scope subscription also failed.” A subscription created with no signing key produces unsigned calls, and the function returns 401.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Import the flow if you have not already, set <code>WebhookGatewayKey</code>, then paste the trigger URL.</p>
+            </li>
+            <li>
+              <h3>Import the Power Automate package</h3>
+              <p><strong>What you do.</strong> Sign in to Power Automate. Select your environment. For a walkthrough of the demo only, select DemoEnv (SpendSail). Then:</p>
+              <ol>
+                <li>Open <strong>My flows</strong>.</li>
+                <li>Choose <strong>Import</strong>, then <strong>Import Package (Legacy)</strong>.</li>
+                <li>Upload <code>power-automate/CalendlyToSalesforce.zip</code> from this repository.</li>
+                <li>When the import asks for a connection, choose the Salesforce connection in that environment.</li>
+                <li>Open the imported flow “Calendly webhook to Salesforce.”</li>
+                <li>If the Salesforce action operation ids do not match this tenant, delete the broken Salesforce actions and add them again in the designer: <strong>Get records</strong>, <strong>Update record</strong>, and <strong>Create record</strong>. Keep the same field map as the table below. Get records filters <code>External_Id__c</code> equals the idempotency key. Update when a row exists. Create when it does not.</li>
+                <li>Set secure parameter <code>WebhookGatewayKey</code> to the value of Key Vault secret <code>webhooks--power-automate--gateway-key</code>. Turn on secure inputs and secure outputs for the trigger, the gateway-key condition, and the Salesforce actions.</li>
+                <li>Save the flow so the trigger URL is issued.</li>
+              </ol>
+              <table>
+                <thead><tr><th>Salesforce field</th><th>What the flow writes</th></tr></thead>
+                <tbody>
+                  <tr><td><code>External_Id__c</code></td><td>Idempotency key, on create. Unique text, 255.</td></tr>
+                  <tr><td><code>Subject__c</code></td><td>Meeting name. Text, 255.</td></tr>
+                  <tr><td><code>Invitee_Name__c</code></td><td>Invitee name. Text, 255.</td></tr>
+                  <tr><td><code>Invitee_Email__c</code></td><td>Invitee email. Email.</td></tr>
+                  <tr><td><code>Start__c</code></td><td>Start time. Date/time.</td></tr>
+                  <tr><td><code>End__c</code></td><td>End time. Date/time.</td></tr>
+                  <tr><td><code>Source__c</code></td><td>The text <code>calendly</code>. Text, 80.</td></tr>
+                  <tr><td><code>Correlation_Id__c</code></td><td>Correlation id. Text, 40.</td></tr>
+                </tbody>
+              </table>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>The flow is in your environment. The trigger is “When an HTTP request is received,” method POST. After save, the trigger shows an HTTP POST URL. You will paste that URL in the next step. Do not copy it into this file, git, or email.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>Import Package (Legacy) is not available to your account. There is no Salesforce connection to choose. The imported actions show errors because the operation ids belong to another tenant. In DemoEnv, the saved flow has Compose <code>Salesforce_upsert_payload</code> and does not have Get, Update, and Create saved. A run of that demo flow will not insert a Salesforce row.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Paste the trigger URL on <code>/setup</code>.</p>
+            </li>
+            <li>
+              <h3>Paste the HTTP trigger URL</h3>
+              <p><strong>What you do.</strong> On the saved flow, copy the HTTP POST URL from “When an HTTP request is received.” On <code>/setup</code>, paste it into <strong>HTTP trigger URL</strong> and click <strong>Save trigger URL</strong>. The page stores it as <code>webhooks--power-automate--endpoint-url</code> and asks the app to reload the Key Vault reference. The page does not show the URL again.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>One of these messages: the URL is stored and the app was asked to reload the reference; the URL is stored and the app is restarting, so reload this page in a minute; or the URL is stored and this instance has loaded it. The status row says the flow trigger URL is stored and this app has loaded it.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>“Paste the full https trigger URL from the flow.” “That trigger URL is not a valid absolute URL.” “The trigger URL must use https and must not include a username or password.” “That host cannot be used as the flow trigger URL.” 503: Key Vault did not store it. If another instance still has the previous URL, restart the Function App.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Salesforce object, then the interactive Salesforce login on the flow connection.</p>
+            </li>
+            <li>
+              <h3>Salesforce object</h3>
+              <p><strong>What you do.</strong> Either deploy the metadata, or use the wizard.</p>
+              <p>Metadata path, from the <code>salesforce</code> folder: <code>sf project deploy start --source-dir force-app</code>. The object label is Integration Event. The name field is an auto-number, <code>IE-{00000}</code>. Skip this if you will point the flow at an object you already have, and edit the three Salesforce actions to that object’s API names.</p>
+              <p>Wizard path: on <code>/setup</code>, paste the instance URL, site root only, for example <code>https://yourdomain.my.salesforce.com</code>. Paste a one-time access token. Click <strong>Create Salesforce object</strong>. The token is used to create <code>Integration_Event__c</code> if it is missing, then any of the eight fields that are missing. The token is not stored.</p>
+              <p>After the object exists, open the flow and sign in to Salesforce on the connection. The wizard token does not do that sign-in. Confirm Get records, Update record, and Create record use the field map above.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>“Created Integration_Event__c and its gateway fields.” or “Integration_Event__c already has the gateway fields.” or “Integration_Event__c is ready. Created fields: …” The page then reminds you that the Power Automate connection still needs an interactive login. The status row says the object and the gateway fields are recorded as present.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>The instance URL is not https, includes a path, or is not a Salesforce host. “Paste a Salesforce access token. It is used once and is not stored.” “Salesforce rejected the access token or it cannot read Integration_Event__c.” A later message names the field Salesforce could not create. In the demo, no Salesforce row appears, because the saved DemoEnv flow has Compose <code>Salesforce_upsert_payload</code> instead of the Salesforce actions.</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Send the signed sample.</p>
+            </li>
+            <li>
+              <h3>Test</h3>
+              <p><strong>What you do.</strong> On <code>/setup</code>, click <strong>Send signed sample</strong>. The page signs the built-in <code>invitee.created</code> sample with the key in Key Vault and posts it to the gateway. You see an HTTP status and a short reading. The signing key is not shown. Run it once more to see the duplicate path.</p>
+              <div class="pair">
+                <div class="okbox">
+                  <h4>Success</h4>
+                  <p>“200 accepted. The signature was valid and the flow accepted the event.” The second run of the same sample says “200 accepted. This sample invitee was already delivered.” A 200 from the current DemoEnv flow still does not create a Salesforce row, because that flow’s Salesforce actions are not saved.</p>
+                </div>
+                <div class="badbox">
+                  <h4>Failure</h4>
+                  <p>“Save the Calendly signing key before sending a signed sample.” “401 signature. The signing key does not match this sample.” “403 stale. The signature was valid, but the timestamp is outside the allowed window.” “502 flow rejected. The signature was accepted, but Power Automate rejected the call. WebhookGatewayKey must match the gateway key, and the flow must be saved.” “The signature was accepted, but Power Automate did not answer before the timeout.” (504.) “The signature was accepted, but the Power Automate URL or gateway key is not loaded yet.” (500.) “A delivery for this sample invitee is already in progress. Wait a moment and try again.” (409.) “The sample body was not usable as an invitee.created event.” (400.)</p>
+                </div>
+              </div>
+              <p><strong>Next.</strong> Book a real Calendly meeting on a subscription that uses the same signing key. Match the correlation id in the function log, the flow run, and <code>Correlation_Id__c</code> on the Salesforce row. That last check stays empty until the gateway key, the Salesforce connection, and the object all exist.</p>
+            </li>
+          </ol>
+        </section>
+
+        <section class="block" id="script">
+          <h2>7. Demo script for a meeting</h2>
+          <p>About 15 minutes. Use the demo host in section 4. Say at the start that this subscription is KGTesting, and that a Salesforce row will not appear until the gateway key is set on the flow, a Salesforce connection is signed in, and <code>Integration_Event__c</code> exists. The saved DemoEnv flow has a Compose named <code>Salesforce_upsert_payload</code> in place of the Salesforce actions.</p>
+          <div class="script">
+            <h3>0:00 Picture</h3>
+            <p>Show section 3. Say the sentence in section 1 aloud: Calendly posts to the function, the function checks the signature, then the function calls Power Automate. Point at 401 and 403 as stops that never call the flow, and at 502 as “the flow rejected it or failed.”</p>
+          </div>
+          <div class="script">
+            <h3>0:03 Unsigned 401</h3>
+            <p>From a machine that can reach the internet, send an unsigned POST to the demo webhook. Do not add a signature header and do not send a secret.</p>
+            <pre><code>curl.exe -i -X POST "https://func-webhooks-dev-2lysplcpsnrhy.azurewebsites.net/api/webhooks/calendly" -H "Content-Type: application/json" -d "{}"</code></pre>
+            <p>The response is 401 and the reason is <code>invalid_signature</code>. Open the flow’s run history and show that this call did not start a run.</p>
+          </div>
+          <div class="script">
+            <h3>0:06 Open /setup</h3>
+            <p>Open <code>https://func-webhooks-dev-2lysplcpsnrhy.azurewebsites.net/setup</code>. Show that the page lists the steps and does not display secret values. Point at <strong>Prepare setup key</strong> and say the operator copies <code>webhooks--setup--key</code> from Key Vault into the tab. Do not put the secret value on the projector.</p>
+          </div>
+          <div class="script">
+            <h3>0:09 The flow in DemoEnv</h3>
+            <p>In Power Automate, select environment DemoEnv (SpendSail) and open “Calendly webhook to Salesforce.” Show <code>Scope_Try</code>, <code>Scope_Catch</code>, and <code>Scope_Finally</code>. Show the Compose action <code>Salesforce_upsert_payload</code>. Say clearly that this saved flow will not insert a Salesforce row. A row appears only after <code>WebhookGatewayKey</code> matches the gateway key, the Salesforce connection is signed in, and <code>Integration_Event__c</code> exists with the eight fields.</p>
+          </div>
+          <div class="script">
+            <h3>0:12 The package</h3>
+            <p>In the repository, show <code>power-automate/CalendlyToSalesforce.zip</code> and the import path: My flows, Import, Import Package (Legacy). Show the <code>salesforce</code> folder as the object definition the customer deploys, or replaces with their own object. Stop around 15 minutes. Questions go back to section 2: the HTML guide is not a deployment by itself.</p>
+          </div>
+        </section>
+
+        <section class="block" id="checklist">
+          <h2>8. Checklist</h2>
+          <p>Tick these as you finish them. The boxes stay in this browser tab only.</p>
+          <ul class="check">
+            <li><label><input type="checkbox"> I have this repository, not only this HTML file.</label></li>
+            <li><label><input type="checkbox"> I can spend in the Azure subscription, and I can assign roles (Owner or User Access Administrator), not only Contributor.</label></li>
+            <li><label><input type="checkbox"> Azure CLI is signed in, and the .NET 10 SDK can publish <code>src/WebhookGateway</code>.</label></li>
+            <li><label><input type="checkbox"> Bicep deployment succeeded, and <code>/setup</code> opens on my function hostname.</label></li>
+            <li><label><input type="checkbox"> I pasted <code>webhooks--setup--key</code> in this tab. I did not copy the value into chat or email.</label></li>
+            <li><label><input type="checkbox"> Health says the function, Key Vault, and the idempotency table are ready.</label></li>
+            <li><label><input type="checkbox"> <code>webhooks--calendly--signing-key</code> is the real Calendly signing key, not a stand-in.</label></li>
+            <li><label><input type="checkbox"> <code>webhooks--power-automate--gateway-key</code> exists, and flow parameter <code>WebhookGatewayKey</code> is that same value.</label></li>
+            <li><label><input type="checkbox"> Calendly sends <code>invitee.created</code> only, to <code>/api/webhooks/calendly</code>, with that signing key.</label></li>
+            <li><label><input type="checkbox"> I imported <code>power-automate/CalendlyToSalesforce.zip</code> with Import Package (Legacy) and chose a Salesforce connection.</label></li>
+            <li><label><input type="checkbox"> Get records, Update record, and Create record use <code>Integration_Event__c</code> and the eight fields, or my own object with the same mapping.</label></li>
+            <li><label><input type="checkbox"> I signed in to Salesforce on the Power Automate connection. The wizard token was a separate, one-time step.</label></li>
+            <li><label><input type="checkbox"> The trigger URL is stored as <code>webhooks--power-automate--endpoint-url</code> and the app has loaded it.</label></li>
+            <li><label><input type="checkbox"> Send signed sample returned 200 accepted, and a second run returned 200 duplicate.</label></li>
+            <li><label><input type="checkbox"> An unsigned POST returns 401, and a mismatched gateway key returns 502.</label></li>
+            <li><label><input type="checkbox"> A real booking creates or updates one Salesforce row, and the correlation id matches the function log and the flow run.</label></li>
+          </ul>
+          <p class="note">Demo reminder: in DemoEnv today, the flow’s Salesforce write is the Compose <code>Salesforce_upsert_payload</code>. Leave the last box unticked for that environment until the gateway key, the Salesforce connection, and the object are all in place.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: { fontSize: "16px", primaryColor: "#e5f5f3", primaryTextColor: "#1b2430", lineColor: "#12355b" }
+  });
+</script>
+<script>
+  const links = Array.from(document.querySelectorAll("nav a"));
+  const here = document.getElementById("here");
+  const sections = links.map((link) => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  const mark = (id) => {
+    links.forEach((link) => {
+      const on = link.getAttribute("href") === "#" + id;
+      link.classList.toggle("current", on);
+      if (on && here) here.textContent = link.textContent.trim();
+    });
+  };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) mark(entry.target.id);
+    });
+  }, { rootMargin: "-15% 0px -70% 0px", threshold: 0.01 });
+  sections.forEach((section) => observer.observe(section));
+  links.forEach((link) => link.addEventListener("click", () => mark(link.getAttribute("href").slice(1))));
+</script>
+</body>
+</html>
