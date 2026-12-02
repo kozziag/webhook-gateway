@@ -1,0 +1,21 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "KeyVaultUri": "",
+    "Webhook__InFlightWindowSeconds": "30",
+    "Webhook__MaxBodyBytes": "262144",
+    "Webhook__Providers__calendly__SigningSecretName": "webhooks--calendly--signing-key",
+    "Webhook__Providers__calendly__SigningKey": "",
+    "Webhook__Providers__calendly__TimestampToleranceSeconds": "180",
+    "Webhook__Providers__calendly__FutureSkewSeconds": "60",
+    "PowerAutomate__EndpointUrl": "",
+    "PowerAutomate__GatewayKeySecretName": "webhooks--power-automate--gateway-key",
+    "PowerAutomate__GatewayKey": "",
+    "PowerAutomate__TimeoutSeconds": "12",
+    "Idempotency__TableName": "WebhookIdempotency",
+    "Idempotency__ConnectionString": "UseDevelopmentStorage=true",
+    "Idempotency__TableEndpoint": ""
+  }
+}

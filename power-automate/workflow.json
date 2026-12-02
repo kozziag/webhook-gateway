@@ -1,0 +1,451 @@
+{
+  "name": "Calendly webhook to Salesforce",
+  "environment": "DemoEnv",
+  "makerAccount": "kg@spendsail.com",
+  "notes": [
+    "Recreate this definition in Power Automate. Do not paste a real gateway key into source control.",
+    "Salesforce object Integration_Event__c and every field below are PLACEHOLDERS. Replace them with the real object and field API names before enabling the flow.",
+    "Connection reference shared_salesforce must be authorized by kg@spendsail.com in DemoEnv.",
+    "Operation ids for the Salesforce connector can differ by connector version. If an import rejects them, add the same steps in the designer using Create record and Update record."
+  ],
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "WebhookGatewayKey": {
+        "type": "SecureString",
+        "defaultValue": ""
+      }
+    },
+    "triggers": {
+      "When_an_HTTP_request_is_received": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "method": "POST",
+          "schema": {
+            "type": "object",
+            "required": ["source", "eventType", "correlationId", "receivedTimestamp", "idempotencyKey", "payload"],
+            "properties": {
+              "source": { "type": "string" },
+              "eventType": { "type": "string" },
+              "correlationId": { "type": "string" },
+              "receivedTimestamp": { "type": "string" },
+              "idempotencyKey": { "type": "string" },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "event": { "type": "string" },
+                  "created_at": { "type": "string" },
+                  "created_by": { "type": "string" },
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "uri": { "type": "string" },
+                      "email": { "type": "string" },
+                      "name": { "type": "string" },
+                      "timezone": { "type": "string" },
+                      "rescheduled": { "type": "boolean" },
+                      "tracking": {
+                        "type": "object",
+                        "properties": {
+                          "salesforce_uuid": {}
+                        }
+                      },
+                      "scheduled_event": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "start_time": { "type": "string" },
+                          "end_time": { "type": "string" },
+                          "uri": { "type": "string" },
+                          "event_memberships": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "user_email": { "type": "string" },
+                                "user_name": { "type": "string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "runtimeConfiguration": {
+          "secureData": {
+            "properties": ["inputs", "outputs"]
+          }
+        }
+      }
+    },
+    "actions": {
+      "Initialize_correlationId": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "correlationId",
+              "type": "string",
+              "value": "@{coalesce(triggerBody()?['correlationId'], guid())}"
+            }
+          ]
+        },
+        "runAfter": {}
+      },
+      "Initialize_flowResult": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "flowResult",
+              "type": "string",
+              "value": "pending"
+            }
+          ]
+        },
+        "runAfter": {
+          "Initialize_correlationId": ["Succeeded"]
+        }
+      },
+      "Scope_Try": {
+        "type": "Scope",
+        "runAfter": {
+          "Initialize_flowResult": ["Succeeded"]
+        },
+        "actions": {
+          "Condition_Authorized": {
+            "type": "If",
+            "expression": {
+              "and": [
+                {
+                  "equals": [
+                    "@coalesce(triggerOutputs()?['headers']?['X-Webhook-Gateway-Key'], triggerOutputs()?['headers']?['x-webhook-gateway-key'])",
+                    "@parameters('WebhookGatewayKey')"
+                  ]
+                }
+              ]
+            },
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": ["inputs", "outputs"]
+              }
+            },
+            "else": {
+              "actions": {
+                "Set_result_unauthorized": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "flowResult",
+                    "value": "unauthorized"
+                  }
+                },
+                "Response_401": {
+                  "type": "Response",
+                  "inputs": {
+                    "statusCode": 401,
+                    "body": {
+                      "status": "unauthorized",
+                      "correlationId": "@variables('correlationId')"
+                    }
+                  },
+                  "runAfter": {
+                    "Set_result_unauthorized": ["Succeeded"]
+                  }
+                }
+              }
+            },
+            "actions": {
+              "Parse_JSON": {
+                "type": "ParseJson",
+                "inputs": {
+                  "content": "@triggerBody()",
+                  "schema": {
+                    "type": "object",
+                    "required": ["source", "eventType", "correlationId", "idempotencyKey", "payload"],
+                    "properties": {
+                      "source": { "type": "string" },
+                      "eventType": { "type": "string" },
+                      "correlationId": { "type": "string" },
+                      "receivedTimestamp": { "type": "string" },
+                      "idempotencyKey": { "type": "string" },
+                      "payload": { "type": "object" }
+                    }
+                  }
+                }
+              },
+              "Condition_Valid": {
+                "type": "If",
+                "runAfter": {
+                  "Parse_JSON": ["Succeeded"]
+                },
+                "expression": {
+                  "and": [
+                    {
+                      "equals": ["@body('Parse_JSON')?['source']", "calendly"]
+                    },
+                    {
+                      "equals": ["@body('Parse_JSON')?['eventType']", "invitee.created"]
+                    },
+                    {
+                      "not": {
+                        "empty": ["@body('Parse_JSON')?['payload']?['payload']?['uri']"]
+                      }
+                    },
+                    {
+                      "not": {
+                        "empty": ["@body('Parse_JSON')?['payload']?['payload']?['email']"]
+                      }
+                    }
+                  ]
+                },
+                "else": {
+                  "actions": {
+                    "Set_result_invalid": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "flowResult",
+                        "value": "invalid_request"
+                      }
+                    },
+                    "Response_400": {
+                      "type": "Response",
+                      "inputs": {
+                        "statusCode": 400,
+                        "body": {
+                          "status": "invalid_request",
+                          "correlationId": "@variables('correlationId')"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_result_invalid": ["Succeeded"]
+                      }
+                    }
+                  }
+                },
+                "actions": {
+                  "Meeting_fields": {
+                    "type": "Compose",
+                    "inputs": {
+                      "idempotencyKey": "@{body('Parse_JSON')?['idempotencyKey']}",
+                      "correlationId": "@{variables('correlationId')}",
+                      "inviteeUri": "@{body('Parse_JSON')?['payload']?['payload']?['uri']}",
+                      "inviteeName": "@{body('Parse_JSON')?['payload']?['payload']?['name']}",
+                      "inviteeEmail": "@{body('Parse_JSON')?['payload']?['payload']?['email']}",
+                      "meetingName": "@{body('Parse_JSON')?['payload']?['payload']?['scheduled_event']?['name']}",
+                      "startTime": "@{body('Parse_JSON')?['payload']?['payload']?['scheduled_event']?['start_time']}",
+                      "endTime": "@{body('Parse_JSON')?['payload']?['payload']?['scheduled_event']?['end_time']}",
+                      "hostEmail": "@{if(greater(length(coalesce(body('Parse_JSON')?['payload']?['payload']?['scheduled_event']?['event_memberships'], json('[]'))), 0), first(body('Parse_JSON')?['payload']?['payload']?['scheduled_event']?['event_memberships'])?['user_email'], '')}",
+                      "timezone": "@{body('Parse_JSON')?['payload']?['payload']?['timezone']}",
+                      "rescheduled": "@{body('Parse_JSON')?['payload']?['payload']?['rescheduled']}",
+                      "salesforceUuid": "@{body('Parse_JSON')?['payload']?['payload']?['tracking']?['salesforce_uuid']}"
+                    }
+                  },
+                  "Salesforce_Get_records_PLACEHOLDER": {
+                    "type": "OpenApiConnection",
+                    "runAfter": {
+                      "Meeting_fields": ["Succeeded"]
+                    },
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_salesforce",
+                        "operationId": "GetItems",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_salesforce"
+                      },
+                      "parameters": {
+                        "table": "Integration_Event__c",
+                        "$filter": "External_Id__c eq '@{replace(outputs('Meeting_fields')?['idempotencyKey'], '''', '\\''')}'"
+                      },
+                      "retryPolicy": {
+                        "type": "exponential",
+                        "count": 3,
+                        "interval": "PT5S",
+                        "minimumInterval": "PT5S",
+                        "maximumInterval": "PT1M"
+                      }
+                    },
+                    "runtimeConfiguration": {
+                      "secureData": {
+                        "properties": ["inputs", "outputs"]
+                      }
+                    }
+                  },
+                  "Condition_Record_exists": {
+                    "type": "If",
+                    "runAfter": {
+                      "Salesforce_Get_records_PLACEHOLDER": ["Succeeded"]
+                    },
+                    "expression": {
+                      "and": [
+                        {
+                          "greater": [
+                            "@length(body('Salesforce_Get_records_PLACEHOLDER')?['value'])",
+                            0
+                          ]
+                        }
+                      ]
+                    },
+                    "actions": {
+                      "Salesforce_Update_record_PLACEHOLDER": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_salesforce",
+                            "operationId": "UpdateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_salesforce"
+                          },
+                          "parameters": {
+                            "table": "Integration_Event__c",
+                            "id": "@first(body('Salesforce_Get_records_PLACEHOLDER')?['value'])?['Id']",
+                            "item/Subject__c": "@outputs('Meeting_fields')?['meetingName']",
+                            "item/Invitee_Name__c": "@outputs('Meeting_fields')?['inviteeName']",
+                            "item/Invitee_Email__c": "@outputs('Meeting_fields')?['inviteeEmail']",
+                            "item/Start__c": "@outputs('Meeting_fields')?['startTime']",
+                            "item/End__c": "@outputs('Meeting_fields')?['endTime']",
+                            "item/Source__c": "calendly",
+                            "item/Correlation_Id__c": "@variables('correlationId')"
+                          },
+                          "retryPolicy": {
+                            "type": "exponential",
+                            "count": 3,
+                            "interval": "PT5S"
+                          }
+                        },
+                        "runtimeConfiguration": {
+                          "secureData": {
+                            "properties": ["inputs", "outputs"]
+                          }
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Salesforce_Create_record_PLACEHOLDER": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_salesforce",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_salesforce"
+                            },
+                            "parameters": {
+                              "table": "Integration_Event__c",
+                              "item/External_Id__c": "@outputs('Meeting_fields')?['idempotencyKey']",
+                              "item/Subject__c": "@outputs('Meeting_fields')?['meetingName']",
+                              "item/Invitee_Name__c": "@outputs('Meeting_fields')?['inviteeName']",
+                              "item/Invitee_Email__c": "@outputs('Meeting_fields')?['inviteeEmail']",
+                              "item/Start__c": "@outputs('Meeting_fields')?['startTime']",
+                              "item/End__c": "@outputs('Meeting_fields')?['endTime']",
+                              "item/Source__c": "calendly",
+                              "item/Correlation_Id__c": "@variables('correlationId')"
+                            },
+                            "retryPolicy": {
+                              "type": "exponential",
+                              "count": 3,
+                              "interval": "PT5S"
+                            }
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": ["inputs", "outputs"]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Set_result_accepted": {
+                    "type": "SetVariable",
+                    "runAfter": {
+                      "Condition_Record_exists": ["Succeeded"]
+                    },
+                    "inputs": {
+                      "name": "flowResult",
+                      "value": "accepted"
+                    }
+                  },
+                  "Response_200": {
+                    "type": "Response",
+                    "runAfter": {
+                      "Set_result_accepted": ["Succeeded"]
+                    },
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {
+                        "status": "accepted",
+                        "correlationId": "@variables('correlationId')"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Scope_Catch": {
+        "type": "Scope",
+        "runAfter": {
+          "Scope_Try": ["Failed", "TimedOut"]
+        },
+        "actions": {
+          "Compose_Failure": {
+            "type": "Compose",
+            "inputs": {
+              "correlationId": "@variables('correlationId')",
+              "source": "calendly",
+              "failedActions": "@result('Scope_Try')"
+            }
+          },
+          "Set_result_failed": {
+            "type": "SetVariable",
+            "runAfter": {
+              "Compose_Failure": ["Succeeded"]
+            },
+            "inputs": {
+              "name": "flowResult",
+              "value": "failed"
+            }
+          },
+          "Response_500": {
+            "type": "Response",
+            "runAfter": {
+              "Set_result_failed": ["Succeeded"]
+            },
+            "inputs": {
+              "statusCode": 500,
+              "body": {
+                "status": "failed",
+                "correlationId": "@variables('correlationId')"
+              }
+            }
+          }
+        }
+      },
+      "Scope_Finally": {
+        "type": "Scope",
+        "runAfter": {
+          "Scope_Try": ["Succeeded", "Failed", "TimedOut", "Skipped"],
+          "Scope_Catch": ["Succeeded", "Failed", "Skipped"]
+        },
+        "actions": {
+          "Compose_ExecutionResult": {
+            "type": "Compose",
+            "inputs": {
+              "correlationId": "@variables('correlationId')",
+              "source": "calendly",
+              "result": "@variables('flowResult')",
+              "recordedAt": "@utcNow()"
+            }
+          }
+        }
+      }
+    }
+  }
+}

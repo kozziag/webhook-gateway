@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Record created by the webhook gateway when an external event, such as a Calendly booking, is accepted. Replace this object with your own Salesforce object by editing the Power Automate flow.</description>
+    <enableActivities>false</enableActivities>
+    <label>Integration Event</label>
+    <nameField>
+        <displayFormat>IE-{00000}</displayFormat>
+        <label>Integration Event Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Integration Events</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+</CustomObject>

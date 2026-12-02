@@ -1,0 +1,52 @@
+{
+  "schema": "1.0",
+  "details": {
+    "displayName": "Calendly webhook to Salesforce",
+    "description": "Import this package, choose the Salesforce connection for this environment, then paste the new HTTP trigger URL into Key Vault.",
+    "createdTime": "2026-11-17T17:00:00.0000000Z",
+    "packageTelemetryId": "d5e6f708-192a-4b3c-8d4e-5f60718293a4",
+    "creator": "Webhook Gateway",
+    "sourceEnvironment": ""
+  },
+  "resources": {
+    "c4a1e7b2-6d58-4f0a-9b33-1e8a7c2d4f60": {
+      "type": "Microsoft.Flow/flows",
+      "suggestedCreationType": "New",
+      "creationType": "New",
+      "details": {
+        "displayName": "Calendly webhook to Salesforce"
+      },
+      "configurableBy": "User",
+      "hierarchy": "Root",
+      "dependsOn": [
+        "a91c3e44-2b17-4d6e-8f05-6c0b9a1d3e77",
+        "b72d4f18-90aa-4c33-ae61-5d8e2f7a1c04"
+      ]
+    },
+    "a91c3e44-2b17-4d6e-8f05-6c0b9a1d3e77": {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_salesforce",
+      "name": "shared_salesforce",
+      "type": "Microsoft.PowerApps/apis",
+      "suggestedCreationType": "Existing",
+      "details": {
+        "displayName": "Salesforce"
+      },
+      "configurableBy": "System",
+      "hierarchy": "Child",
+      "dependsOn": []
+    },
+    "b72d4f18-90aa-4c33-ae61-5d8e2f7a1c04": {
+      "type": "Microsoft.PowerApps/apis/connections",
+      "suggestedCreationType": "Existing",
+      "creationType": "Existing",
+      "details": {
+        "displayName": "Salesforce"
+      },
+      "configurableBy": "User",
+      "hierarchy": "Child",
+      "dependsOn": [
+        "a91c3e44-2b17-4d6e-8f05-6c0b9a1d3e77"
+      ]
+    }
+  }
+}
